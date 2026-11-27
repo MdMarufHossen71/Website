@@ -124,6 +124,78 @@
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', handleScroll);
 
+    // Mobile drawer functionality
+    const navToggle = document.getElementById('nav-toggle');
+    const navDrawer = document.getElementById('nav-drawer');
+    const navDrawerOverlay = document.getElementById('nav-drawer-overlay');
+    const navDrawerClose = document.getElementById('nav-drawer-close');
+
+    if (navToggle && navDrawer && navDrawerOverlay) {
+      navToggle.addEventListener('click', () => {
+        const isOpen = navDrawer.classList.toggle('open');
+        navDrawerOverlay.classList.toggle('visible', isOpen);
+        navToggle.setAttribute('aria-expanded', isOpen);
+        document.body.style.overflow = isOpen ? 'hidden' : '';
+      });
+
+      navDrawerOverlay.addEventListener('click', () => {
+        navDrawer.classList.remove('open');
+        navDrawerOverlay.classList.remove('visible');
+        navToggle.setAttribute('aria-expanded', 'false');
+        document.body.style.overflow = '';
+      });
+
+      if (navDrawerClose) {
+        navDrawerClose.addEventListener('click', () => {
+          navDrawer.classList.remove('open');
+          navDrawerOverlay.classList.remove('visible');
+          navToggle.setAttribute('aria-expanded', 'false');
+          document.body.style.overflow = '';
+        });
+      }
+
+      // Close drawer when clicking a link
+      navDrawer.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', () => {
+          navDrawer.classList.remove('open');
+          navDrawerOverlay.classList.remove('visible');
+          navToggle.setAttribute('aria-expanded', 'false');
+          document.body.style.overflow = '';
+        });
+      });
+    }
+
+    // Dropdown functionality for desktop
+    const dropdown = navbar.querySelector('.nav-dropdown');
+    if (dropdown) {
+      const toggle = dropdown.querySelector('.nav-dropdown-toggle');
+      const menu = dropdown.querySelector('.nav-dropdown-menu');
+
+      if (toggle && menu) {
+        toggle.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isOpen = dropdown.classList.toggle('open');
+          toggle.setAttribute('aria-expanded', isOpen);
+        });
+
+        // Close on outside click
+        document.addEventListener('click', (e) => {
+          if (!dropdown.contains(e.target)) {
+            dropdown.classList.remove('open');
+            toggle.setAttribute('aria-expanded', 'false');
+          }
+        });
+
+        // Close on escape
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            dropdown.classList.remove('open');
+            toggle.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+    }
+
     // Initial state
     lastScrollY = Math.max(0, window.scrollY);
     handleScroll();

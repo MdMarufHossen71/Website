@@ -1,55 +1,41 @@
-// Modern Portfolio JavaScript
+// Modern Portfolio JavaScript — Refactored for New Design System
 
 // DOM Elements
-const navbar = document.getElementById('navbar');
-const navToggle = document.getElementById('nav-toggle');
-const navMenu = document.getElementById('nav-menu');
-const navLinks = document.querySelectorAll('a.nav-link');
-const navDropdownToggles = document.querySelectorAll('.nav-dropdown-toggle');
 const filterBtns = document.querySelectorAll('.filter-btn');
-const portfolioItems = document.querySelectorAll('.portfolio-item');
+const portfolioItems = document.querySelectorAll('.portfolio-item[data-category]');
 const contactForm = document.getElementById('contact-form');
+const lightbox = document.getElementById('portfolio-lightbox');
+const lightboxBody = document.getElementById('lightbox-body');
+const lightboxClose = document.getElementById('lightbox-close');
+const lightboxBackdrop = document.querySelector('.lightbox-backdrop');
+const scrollTopBtn = document.getElementById('scroll-top');
+const navLinks = document.querySelectorAll('.nav-link[href^="#"], .nav-drawer-link[href^="#"]');
 
 // -----------------------------------------------------------------------
 // NAVBAR: handled globally by /assets/js/smart-navbar.js (loaded in HTML)
 // -----------------------------------------------------------------------
 
-// Scroll-dependent helpers (NOT navbar — those live in smart-navbar.js)
+// Scroll-dependent helpers
 let _scrollTicking = false;
 
 const updateScrollButtons = (scrollTop) => {
-    const scrollButtons = document.querySelector('.scroll-buttons');
-    if (scrollButtons) {
+    if (scrollTopBtn) {
         const windowHeight = window.innerHeight;
         const documentHeight = document.documentElement.scrollHeight;
 
-        // Only show the scroll buttons (Move to Top) when the user reaches the absolute bottom/end of the page
+        // Show scroll-to-top when user reaches near bottom
         if (scrollTop + windowHeight >= documentHeight - 120) {
-            scrollButtons.classList.add('visible');
+            scrollTopBtn.classList.add('visible');
         } else {
-            scrollButtons.classList.remove('visible');
+            scrollTopBtn.classList.remove('visible');
         }
     }
 };
 
 const handleScrollExtras = () => {
     const scrollY = window.scrollY;
-
-    // Show/hide scroll-to-top buttons
     updateScrollButtons(scrollY);
-
-    // Update active nav link based on scroll position
     updateActiveNavLink();
-
-    // Animate skill bars if in viewport
-    if (typeof animateSkillBars === 'function') {
-        animateSkillBars();
-    }
-
-    // Parallax visual updates
-    if (typeof updateParallax === 'function') {
-        updateParallax();
-    }
 };
 
 const onScrollExtras = () => {
@@ -63,71 +49,6 @@ const onScrollExtras = () => {
 };
 
 window.addEventListener('scroll', onScrollExtras, { passive: true });
-
-
-// Mobile menu toggle
-function setMenuState(isOpen) {
-    if (!navMenu || !navToggle) return;
-
-    navMenu.classList.toggle('active', isOpen);
-    navToggle.classList.toggle('active', isOpen);
-    navToggle.setAttribute('aria-expanded', String(isOpen));
-
-    if (isOpen) {
-        document.body.style.overflow = 'hidden';
-        navbar?.classList.remove('hidden');
-        navbar?.classList.add('visible');
-    } else {
-        document.body.style.overflow = '';
-    }
-}
-
-
-// Navigation dropdown toggle (mobile + keyboard)
-navDropdownToggles.forEach(toggle => {
-    toggle.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const item = toggle.closest('.nav-dropdown');
-        const isOpen = item?.classList.toggle('open');
-        toggle.setAttribute('aria-expanded', String(Boolean(isOpen)));
-    });
-});
-
-document.addEventListener('click', () => {
-    document.querySelectorAll('.nav-dropdown.open').forEach((item) => {
-        item.classList.remove('open');
-        const button = item.querySelector('.nav-dropdown-toggle');
-        if (button) button.setAttribute('aria-expanded', 'false');
-    });
-});
-
-if (navToggle && navMenu) {
-    navToggle.addEventListener('click', (e) => {
-        e.stopPropagation();
-        setMenuState(!navMenu.classList.contains('active'));
-    });
-
-    // Close mobile menu when clicking outside
-    document.addEventListener('click', (e) => {
-        if (navMenu.classList.contains('active') && !navToggle.contains(e.target) && !navMenu.contains(e.target)) {
-            setMenuState(false);
-        }
-    });
-
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && navMenu.classList.contains('active')) {
-            setMenuState(false);
-            navToggle.focus();
-        }
-    });
-}
-
-// Close mobile menu when clicking on a link
-navLinks.forEach(link => {
-    link.addEventListener('click', () => {
-        setMenuState(false);
-    });
-});
 
 // Cache section positions to prevent layout thrashing during scroll
 let sectionPositions = [];
@@ -185,8 +106,11 @@ navLinks.forEach(link => {
                     top: offsetTop,
                     behavior: 'smooth',
                     block: 'start'
+                });
+            }
+        }
     });
-}
+});
 
 // Celebration popup modal (newsletter success, etc.)
 function showPopup({ title, text, type = 'success', button = 'Awesome!' }) {
@@ -227,7 +151,6 @@ function showPopup({ title, text, type = 'success', button = 'Awesome!' }) {
 }
 
 // Newsletter signup (footer) — Supabase if configured, else mailto fallback.
-// Uses document-level delegation so it works even if DOM order shifts.
 async function handleNewsletterSubmit(form) {
     if (!form || form.dataset.nlBusy === '1') return;
     const nlEmail = form.querySelector('#newsletter-email');
@@ -305,37 +228,26 @@ document.addEventListener('submit', (e) => {
     e.preventDefault();
     handleNewsletterSubmit(form);
 });
-        } else if (targetId.includes('#')) {
-            // Handle cross-page navigation with hash
-            const [page, hash] = targetId.split('#');
-            if (window.location.pathname.includes(page) && hash) {
-                e.preventDefault();
-                const targetSection = document.querySelector('#' + hash);
-                if (targetSection) {
-                    const offsetTop = targetSection.offsetTop - 90;
-                    window.scrollTo({
-                        top: offsetTop,
-                        behavior: 'smooth',
-                        block: 'start'
-                    });
-                }
-            }
-        }
-    });
-});
 
 // Portfolio filtering
 filterBtns.forEach(btn => {
     btn.addEventListener('click', () => {
         // Remove active class from all buttons
-        filterBtns.forEach(b => b.classList.remove('active'));
+        filterBtns.forEach(b => {
+            b.classList.remove('active');
+            b.setAttribute('aria-pressed', 'false');
+        });
         // Add active class to clicked button
         btn.classList.add('active');
+        btn.setAttribute('aria-pressed', 'true');
         
         const filterValue = btn.getAttribute('data-filter');
         
         portfolioItems.forEach((item, index) => {
-            if (filterValue === 'all' || item.classList.contains(filterValue)) {
+            const categories = item.getAttribute('data-category')?.split(' ') || [];
+            const matches = filterValue === 'all' || categories.includes(filterValue);
+            
+            if (matches) {
                 item.style.display = 'block';
                 setTimeout(() => {
                     item.style.opacity = '1';
@@ -353,7 +265,7 @@ filterBtns.forEach(btn => {
 });
 
 // Typing animation for hero section (language-aware: i18n.js sets window.__typingWords)
-const TYPING_EN = ['Digital Marketer', 'Graphic Designer', 'Brand Strategist',  'Creative Professional', 'Logo Designer', 'Web Designer', 'Print Designer', 'Visual Designer'];
+const TYPING_EN = ['Graphic Designer', 'Brand Identity Designer', 'Logo Designer', 'Print Designer', 'UI/UX Designer', 'Visual Designer', 'Vector Artist'];
 let _typeWord = 0;
 let _typeChar = 0;
 let _typeDeleting = false;
@@ -398,59 +310,53 @@ window.addEventListener('portfolio-lang-change', () => {
 // Start typing animation after page load
 setTimeout(typeWriter, 1000);
 
-// Animate skill bars when they come into view
-const skillBars = document.querySelectorAll('.skill-progress');
-const animateSkillBars = () => {
-    skillBars.forEach(bar => {
-        const rect = bar.getBoundingClientRect();
-        const isVisible = rect.top < window.innerHeight && rect.bottom > 0;
-        
-        if (isVisible && !bar.classList.contains('animated')) {
-            bar.classList.add('animated');
-            const width = bar.style.width;
-            bar.style.width = '0%';
-            setTimeout(() => {
-                bar.style.width = width;
-                bar.style.transform = 'translateZ(5px)';
-            }, 100);
-        }
-    });
-};
-
-window.addEventListener('load', animateSkillBars);
-
-// Create scroll buttons
-const createScrollButtons = () => {
-    const scrollButtons = document.createElement('div');
-    scrollButtons.className = 'scroll-buttons';
-    scrollButtons.innerHTML = `
-        <button class="scroll-btn scroll-up" title="Scroll to top">
-            <i class="fas fa-chevron-up"></i>
-        </button>
-    `;
-    
-    document.body.appendChild(scrollButtons);
-    
-    const scrollUpBtn = scrollButtons.querySelector('.scroll-up');
-    
-    scrollUpBtn.addEventListener('click', () => {
-        window.scrollTo({
-            top: 0,
-            behavior: 'smooth'
-        });
-    });
-};
-
 // Contact form handling
 if (contactForm) {
+    // Floating label validation
+    const formInputs = contactForm.querySelectorAll('input, select, textarea');
+    formInputs.forEach(input => {
+        input.addEventListener('blur', function() {
+            if (this.hasAttribute('required') && !this.value.trim()) {
+                this.classList.add('error');
+                const formGroup = this.closest('.form-group');
+                if (formGroup) formGroup.classList.add('has-error');
+            } else {
+                this.classList.remove('error');
+                const formGroup = this.closest('.form-group');
+                if (formGroup) formGroup.classList.remove('has-error');
+            }
+        });
+        
+        input.addEventListener('input', function() {
+            if (this.classList.contains('error') && this.value.trim()) {
+                this.classList.remove('error');
+                const formGroup = this.closest('.form-group');
+                if (formGroup) formGroup.classList.remove('has-error');
+            }
+        });
+    });
+
     contactForm.addEventListener('submit', function(e) {
         e.preventDefault(); // Prevent default form submission
+        
+        // Validate required fields
+        let isValid = true;
+        formInputs.forEach(input => {
+            if (input.hasAttribute('required') && !input.value.trim()) {
+                input.classList.add('error');
+                const formGroup = input.closest('.form-group');
+                if (formGroup) formGroup.classList.add('has-error');
+                isValid = false;
+            }
+        });
+        
+        if (!isValid) return;
         
         const submitBtn = contactForm.querySelector('button[type="submit"]');
         const originalText = submitBtn.innerHTML;
         
         // Show loading state
-        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Sending...</span>';
+        submitBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="spin" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke-opacity="1"/></svg> <span>Sending...</span>';
         submitBtn.disabled = true;
         
         // Create FormData object
@@ -496,22 +402,6 @@ if (contactForm) {
             submitBtn.disabled = false;
         });
     });
-    
-    // Reset form validation on input change
-    const formInputs = contactForm.querySelectorAll('input, select, textarea');
-    formInputs.forEach(input => {
-        input.addEventListener('input', function() {
-            if (this.style.borderColor === 'rgb(239, 68, 68)') {
-                this.style.borderColor = '';
-            }
-        });
-        
-        input.addEventListener('blur', function() {
-            if (this.hasAttribute('required') && !this.value.trim()) {
-                this.style.borderColor = '#ef4444';
-            }
-        });
-    });
 }
 
 // Notification system
@@ -520,11 +410,15 @@ function showNotification(message, type = 'info') {
     notification.className = `notification notification-${type}`;
     notification.innerHTML = `
         <div class="notification-content">
-            <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                ${type === 'success' ? '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/>' : 
+                 type === 'error' ? '<circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/>' : 
+                 '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'}
+            </svg>
             <span>${message}</span>
         </div>
-        <button class="notification-close">
-            <i class="fas fa-times"></i>
+        <button class="notification-close" aria-label="Close">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
     `;
     
@@ -533,7 +427,7 @@ function showNotification(message, type = 'info') {
         position: fixed;
         top: 20px;
         right: 20px;
-        background: ${type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#6366f1'};
+        background: ${type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#2563eb'};
         color: white;
         padding: 1rem 1.5rem;
         border-radius: 12px;
@@ -552,43 +446,18 @@ function showNotification(message, type = 'info') {
         style.id = 'notification-styles';
         style.textContent = `
             @keyframes slideIn {
-                from {
-                    transform: translateX(100%);
-                    opacity: 0;
-                }
-                to {
-                    transform: translateX(0);
-                    opacity: 1;
-                }
+                from { transform: translateX(100%); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
             }
             @keyframes slideOut {
-                from {
-                    transform: translateX(0);
-                    opacity: 1;
-                }
-                to {
-                    transform: translateX(100%);
-                    opacity: 0;
-                }
+                from { transform: translateX(0); opacity: 1; }
+                to { transform: translateX(100%); opacity: 0; }
             }
-            .notification-content {
-                display: flex;
-                align-items: center;
-                gap: 0.5rem;
-                flex: 1;
-            }
-            .notification-close {
-                background: none;
-                border: none;
-                color: white;
-                cursor: pointer;
-                padding: 0.25rem;
-                border-radius: 4px;
-                transition: background 0.2s;
-            }
-            .notification-close:hover {
-                background: rgba(255, 255, 255, 0.2);
-            }
+            .notification-content { display: flex; align-items: center; gap: 0.5rem; flex: 1; }
+            .notification-close { background: none; border: none; color: white; cursor: pointer; padding: 0.25rem; border-radius: 4px; transition: background 0.2s; }
+            .notification-close:hover { background: rgba(255, 255, 255, 0.2); }
+            .spin { animation: spin 1s linear infinite; }
+            @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
         `;
         document.head.appendChild(style);
     }
@@ -600,9 +469,7 @@ function showNotification(message, type = 'info') {
     closeBtn.addEventListener('click', () => {
         notification.style.animation = 'slideOut 0.3s ease-in';
         setTimeout(() => {
-            if (notification.parentNode) {
-                notification.parentNode.removeChild(notification);
-            }
+            if (notification.parentNode) notification.parentNode.removeChild(notification);
         }, 300);
     });
     
@@ -611,41 +478,18 @@ function showNotification(message, type = 'info') {
         if (notification.parentNode) {
             notification.style.animation = 'slideOut 0.3s ease-in';
             setTimeout(() => {
-                if (notification.parentNode) {
-                    notification.parentNode.removeChild(notification);
-                }
+                if (notification.parentNode) notification.parentNode.removeChild(notification);
             }, 300);
         }
     }, 5000);
 }
 
-// Enhanced 3D parallax effect for hero section
-
-function updateParallax() {
-    const scrolled = window.pageYOffset;
-    const heroSection = document.querySelector('.hero');
-
-    // Only apply parallax within hero section
-    if (heroSection) {
-        const heroRect = heroSection.getBoundingClientRect();
-        const isInHeroSection = heroRect.top < window.innerHeight && heroRect.bottom > 0;
-
-        // 3D parallax for hero image
-        const heroImage = document.querySelector('.hero-image-container');
-        if (heroImage && window.innerWidth > 768 && isInHeroSection) {
-            const scrollPercent = Math.max(0, Math.min(1, -heroRect.top / heroRect.height));
-            const rotateY = scrollPercent * 10;
-            const translateZ = scrollPercent * 15;
-            heroImage.style.transform = `rotateY(${rotateY}deg) translateZ(${translateZ}px)`;
-        } else if (heroImage) {
-            heroImage.style.transform = 'rotateY(0deg) translateZ(0px)';
-        }
-    }
-
-    ticking = false;
+// Scroll to top button
+if (scrollTopBtn) {
+    scrollTopBtn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
 }
-
-
 
 // Intersection Observer for animations
 const observerOptions = {
@@ -664,551 +508,212 @@ const observer = new IntersectionObserver((entries) => {
 
 // Observe elements for animation
 document.addEventListener('DOMContentLoaded', () => {
-    const animateElements = document.querySelectorAll('.service-card, .portfolio-item, .testimonial-card, .achievement-card');
+    const animateElements = document.querySelectorAll('.service-card, .portfolio-item, .skill-category, .achievement-card, .experience-card, .blog-card, .contact-method');
     
     animateElements.forEach(el => {
         el.style.opacity = '0';
-        el.style.transform = 'translateY(50px)';
-        el.style.transition = 'opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), transform 0.8s cubic-bezier(0.4, 0, 0.2, 1)';
+        el.style.transform = 'translateY(30px)';
+        el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
         observer.observe(el);
     });
-    
-    // Initialize scroll buttons
-    createScrollButtons();
-    
-    // Initialize Premium Upgrades
-    initThemeSwitcher();
-    initCustomCursor();
-    initCardTilts();
-    initRoiCalculator();
-    initPortfolioLightbox();
-});
-
-// Initialize AOS (Animate On Scroll)
-document.addEventListener('DOMContentLoaded', () => {
-    if (typeof AOS !== 'undefined') {
-        AOS.init({
-            duration: 800,
-            easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
-            once: true,
-            offset: 100,
-            delay: 100,
-            disable: false
-        });
-    }
 });
 
 // Performance optimization: Lazy loading for images
-const lazyImages = document.querySelectorAll('img[data-src]');
+const lazyImages = document.querySelectorAll('img[loading="lazy"]');
 const imageObserver = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
         if (entry.isIntersecting) {
             const img = entry.target;
-            img.src = img.dataset.src;
+            if (img.dataset.src) {
+                img.src = img.dataset.src;
+            }
             img.classList.remove('lazy');
             imageObserver.unobserve(img);
         }
     });
-});
+}, { rootMargin: '50px' });
 
 lazyImages.forEach(img => imageObserver.observe(img));
 
+// Portfolio Lightbox
+const caseStudies = {
+    "Bangladesh Premium Typography Poster": {
+        tags: ["Typography", "Poster Design", "Brand Identity"],
+        image: "https://mir-s3-cdn-cf.behance.net/projects/404/2d1f74251324249.Y3JvcCwxMzA5LDEwMjQsMTEzLDA.png",
+        challenge: "Create a premium Bengali + English typography poster that celebrates Bangladeshi identity without looking cliché — usable for branding, apparel, and social campaigns.",
+        solution: "Built custom 'বাংলাদেশ' lettering in Illustrator with flat vector style. Wove in Martyrs Memorial, Padma Bridge, Bengal Tiger and Alpana motifs in red-green palette. Delivered fully scalable SVG-ready files, screen-print compatible.",
+        resultsVal: "Pride Of Bangladesh",
+        resultsLabel: "আমার অহংকার, আমার বাংলাদেশ",
+        metrics: [
+            "100% vector, scalable from social post to billboard",
+            "Bilingual lockup: Bengali display + English support text",
+            "Live on Behance: <a href='https://www.behance.net/gallery/251324249/Bangladesh-Premium-Typography-Poster-Design' target='_blank' rel='noopener'>View case study ↗</a>",
+            "Licensable versions on <a href='https://stock.adobe.com/contributor/213399341/maruf' target='_blank' rel='noopener'>Adobe Stock ↗</a>"
+        ],
+        tools: ["Adobe Illustrator", "Typography Grids", "Vector Art"]
+    },
+    "Squid Cove Pottery Logo Design": {
+        tags: ["Logo Design", "Brand Identity", "Illustrator"],
+        image: "https://mir-s3-cdn-cf.behance.net/projects/404/a0f36c249038509.Y3JvcCwyMDQ4LDE2MDEsMCwyMjM.png",
+        challenge: "A pottery brand needed a hand-crafted yet clean logomark that works on clay stamps, packaging, and website — memorable at 16px favicon and at shop signage.",
+        solution: "Designed custom logomark with organic curves + strong geometry. Tested light/dark versions, built mini brand sheet with clearspace and color usage.",
+        resultsVal: "100% Vector",
+        resultsLabel: "AI / EPS / SVG Delivered",
+        metrics: [
+            "Custom mark drawn from scratch — no template",
+            "Legibility tested from favicon to signage",
+            "Live on Behance: <a href='https://www.behance.net/gallery/249038509/LOGO-Design-Squid-Cove-Pottery' target='_blank' rel='noopener'>View case study ↗</a>"
+        ],
+        tools: ["Adobe Illustrator", "Grid Geometry", "Brand Sheet"]
+    },
+    "Custom T-Shirt Design": {
+        tags: ["Apparel", "Print Design", "Mockup"],
+        image: "https://mir-s3-cdn-cf.behance.net/projects/404/ad7143249038405.Y3JvcCwxMDI0LDgwMCwwLDExMQ.png",
+        challenge: "Create a screen-print ready T-shirt graphic with mockup presentation that a client can approve instantly and send to print.",
+        solution: "Built vector artwork with limited print-friendly palette, presented on apparel mockups plus flat poster view for detail approval.",
+        resultsVal: "Print-Ready",
+        resultsLabel: "Screen-Print Compatible",
+        metrics: [
+            "Vector source, print-compatible colors",
+            "Mockup + flat views for fast client approval",
+            "Live on Behance: <a href='https://www.behance.net/gallery/249038405/T-Shirt-Design' target='_blank' rel='noopener'>View case study ↗</a>"
+        ],
+        tools: ["Adobe Illustrator", "Photoshop Mockup", "Print Prep"]
+    }
+};
+
+function openLightbox(title) {
+    const data = caseStudies[title];
+    if (!data) return;
+    
+    // Render dynamic HTML structure inside modal
+    lightboxBody.innerHTML = `
+        <div class="lightbox-media">
+            <img src="${data.image}" alt="${title}" loading="lazy" decoding="async">
+        </div>
+        <div class="lightbox-info">
+            <div class="lightbox-meta">
+                ${data.tags.map(tag => `<span class="lightbox-tag badge badge-primary">${tag}</span>`).join('')}
+            </div>
+            <h3 class="lightbox-title">${title}</h3>
+            <div class="lightbox-description">
+                <h4>Challenge</h4>
+                <p>${data.challenge}</p>
+                <h4>Solution</h4>
+                <p>${data.solution}</p>
+            </div>
+            <div class="lightbox-details">
+                <div class="lightbox-detail">
+                    <h4>Result</h4>
+                    <p>${data.resultsVal}</p>
+                </div>
+            </div>
+            <div class="lightbox-links">
+                ${data.metrics.filter(m => m.includes('href')).map(m => `<a href="${m.match(/href="([^"]+)"/)[1]}" target="_blank" rel="noopener noreferrer" class="btn btn-outline">${m.match(/>([^<]+)</)[1]}</a>`).join('')}
+                <button type="button" class="btn btn-primary" id="lightbox-inquire-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                    Inquire About Similar Project
+                </button>
+            </div>
+        </div>
+    `;
+    
+    // Show modal
+    lightbox.classList.add('open');
+    lightbox.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    
+    // Focus close button for keyboard accessibility
+    lightboxClose.focus();
+    
+    // Add listener to lightbox Inquiry CTA button
+    const inquireBtn = document.getElementById('lightbox-inquire-btn');
+    if (inquireBtn) {
+        inquireBtn.addEventListener('click', () => {
+            closeLightbox();
+            
+            // Pre-fill service form
+            const serviceSelect = document.getElementById('service');
+            const messageTextarea = document.getElementById('message');
+            
+            if (serviceSelect) {
+                // Smart match based on project type
+                if (title.includes('Logo') || title.includes('Brand')) serviceSelect.value = 'brand-identity';
+                else if (title.includes('Print') || title.includes('T-Shirt')) serviceSelect.value = 'print-design';
+                else serviceSelect.value = 'consultation';
+                
+                serviceSelect.dispatchEvent(new Event('change'));
+                serviceSelect.style.borderColor = '';
+            }
+            
+            if (messageTextarea) {
+                messageTextarea.value = `Hi Maruf,\n\nI just reviewed your case study for "${title}" inside your portfolio, and I am extremely interested in launching a similar project with you!\n\nPlease let me know your availability for a brief strategic consultation.`;
+                messageTextarea.style.borderColor = '';
+            }
+            
+            // Scroll to contact form
+            const contactSection = document.getElementById('contact');
+            if (contactSection) {
+                const offsetTop = contactSection.offsetTop - 90;
+                window.scrollTo({
+                    top: offsetTop,
+                    behavior: 'smooth'
+                });
+                
+                showNotification(`Inquiry details for "${title}" have been pre-filled below!`, 'success');
+            }
+        });
+    }
+}
+
+function closeLightbox() {
+    lightbox.classList.remove('open');
+    lightbox.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    
+    // Empty body content after closing transitions are complete
+    setTimeout(() => {
+        if (!lightbox.classList.contains('open')) {
+            lightboxBody.innerHTML = '';
+        }
+    }, 400);
+}
+
+// Bind click events on portfolio cards (lightbox trigger buttons)
+document.querySelectorAll('.lightbox-trigger').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const projectKey = btn.getAttribute('data-project');
+        const projectMap = {
+            'bangla-poster': 'Bangladesh Premium Typography Poster',
+            'squid-cove': 'Squid Cove Pottery Logo Design',
+            'tshirt-design': 'Custom T-Shirt Design'
+        };
+        if (projectMap[projectKey]) {
+            openLightbox(projectMap[projectKey]);
+        }
+    });
+});
+
+// Close triggers
+lightboxClose.addEventListener('click', closeLightbox);
+lightboxBackdrop.addEventListener('click', closeLightbox);
+
+// Keyboard Escape Key close support
+window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && lightbox.classList.contains('open')) {
+        closeLightbox();
+    }
+});
+
 // Console message for developers
 console.log(`
-🚀 Welcome to Md Maruf Hossen's Modern Portfolio!
-✨ Clean, modern design with smooth animations
+🚀 Welcome to Md Maruf Hossen's Portfolio!
+🎨 Professional Graphic Designer | Brand Identity | Logo Design | Print Design | UI/UX
 📧 Contact: maruf.112005@gmail.com
 🌐 Website: https://mdmarufhossen71.vercel.app
 💼 Available for freelance projects!
 
-🎨 Optimized for performance and accessibility
-
 Built with ❤️ using modern web technologies.
 `);
-
-// --- THEME SWITCHER SYSTEM ---
-const initThemeSwitcher = () => {
-    const themeToggle = document.getElementById('theme-toggle');
-    if (!themeToggle) return;
-    
-    // Create Sweep Element
-    const sweep = document.createElement('div');
-    sweep.className = 'theme-transition-sweep';
-    document.body.appendChild(sweep);
-
-    const savedTheme = localStorage.getItem('portfolio-theme') || 
-                       (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    
-    document.documentElement.setAttribute('data-theme', savedTheme);
-
-    themeToggle.addEventListener('click', () => {
-        const currentTheme = document.documentElement.getAttribute('data-theme');
-        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-
-        // Trigger Sweep Transition
-        sweep.classList.add('theme-transition-active');
-        
-        setTimeout(() => {
-            document.documentElement.setAttribute('data-theme', newTheme);
-            localStorage.setItem('portfolio-theme', newTheme);
-        }, 350); // Midpoint of animation
-
-        setTimeout(() => {
-            sweep.classList.remove('theme-transition-active');
-        }, 750);
-    });
-};
-
-// --- Glowing Custom Cursor ---
-const initCustomCursor = () => {
-    if (window.innerWidth <= 991) return; // Disable on tablet/mobile
-    
-    document.body.classList.add('has-custom-cursor');
-    
-    const dot = document.createElement('div');
-    const outline = document.createElement('div');
-    dot.className = 'custom-cursor-dot';
-    outline.className = 'custom-cursor-outline';
-    document.body.appendChild(dot);
-    document.body.appendChild(outline);
-
-    let mouse = { x: 0, y: 0 };
-    let cursorDotPos = { x: 0, y: 0 };
-    let cursorOutlinePos = { x: 0, y: 0 };
-
-    window.addEventListener('mousemove', (e) => {
-        mouse.x = e.clientX;
-        mouse.y = e.clientY;
-    });
-
-    const tick = () => {
-        // Dot position instantly
-        cursorDotPos.x = mouse.x;
-        cursorDotPos.y = mouse.y;
-        dot.style.left = `${cursorDotPos.x}px`;
-        dot.style.top = `${cursorDotPos.y}px`;
-
-        // Outline position with interpolation (inertia)
-        const ease = 0.15;
-        cursorOutlinePos.x += (mouse.x - cursorOutlinePos.x) * ease;
-        cursorOutlinePos.y += (mouse.y - cursorOutlinePos.y) * ease;
-        outline.style.left = `${cursorOutlinePos.x}px`;
-        outline.style.top = `${cursorOutlinePos.y}px`;
-
-        requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-
-    // Cursor hover bindings
-    const interactiveSelector = 'a, button, select, input, textarea, .filter-btn, .service-card, .portfolio-item, .achievement-card';
-    const updateHoverState = () => {
-        const hoverables = document.querySelectorAll(interactiveSelector);
-        hoverables.forEach(el => {
-            if (el.dataset.cursorBound) return;
-            el.dataset.cursorBound = 'true';
-            
-            el.addEventListener('mouseenter', () => document.body.classList.add('cursor-hover'));
-            el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-hover'));
-        });
-    };
-    updateHoverState();
-    
-    // Re-bind when grid filters/modals change dynamically
-    const observer = new MutationObserver(updateHoverState);
-    observer.observe(document.body, { childList: true, subtree: true });
-};
-
-// --- 3D INTERACTIVE CARD TILTS ---
-const initCardTilts = () => {
-    if (window.innerWidth <= 768) return; // Disable on mobile
-    
-    const cards = document.querySelectorAll('.service-card, .portfolio-item, .achievement-card, .experience-card');
-    
-    cards.forEach(card => {
-        card.style.transformStyle = 'preserve-3d';
-        card.style.transition = 'transform 0.15s ease, box-shadow 0.15s ease';
-        
-        card.addEventListener('mousemove', (e) => {
-            const rect = card.getBoundingClientRect();
-            const x = e.clientX - rect.left; // x position within element
-            const y = e.clientY - rect.top;  // y position within element
-            
-            const centerX = rect.width / 2;
-            const centerY = rect.height / 2;
-            
-            const rotateX = ((centerY - y) / centerY) * 10; // Max 10 deg tilt
-            const rotateY = ((x - centerX) / centerX) * -10; // invert for natural tilt
-            
-            card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-8px) scale(1.02)`;
-            card.style.boxShadow = `0 20px 40px rgba(99, 102, 241, 0.22)`;
-        });
-        
-        card.addEventListener('mouseleave', () => {
-            card.style.transform = 'rotateX(0deg) rotateY(0deg) translateY(0px) scale(1)';
-            card.style.boxShadow = '';
-        });
-    });
-};
-
-// --- STRATEGIC ROI & CAMPAIGN PLANNER CALCULATOR ---
-const initRoiCalculator = () => {
-    const budgetSlider = document.getElementById('calc-budget');
-    const channelSelect = document.getElementById('calc-channel');
-    const industrySelect = document.getElementById('calc-industry');
-    
-    if (!budgetSlider || !channelSelect || !industrySelect) return;
-    
-    const budgetValue = document.getElementById('budget-value');
-    const resultReach = document.getElementById('result-reach');
-    const resultTraffic = document.getElementById('result-traffic');
-    const resultLeads = document.getElementById('result-leads');
-    const resultRoi = document.getElementById('result-roi');
-    const blueprintList = document.getElementById('blueprint-list');
-    const calcCta = document.getElementById('calc-cta');
-    
-    const calculateProjections = () => {
-        const budget = parseInt(budgetSlider.value);
-        const channel = channelSelect.value;
-        const industry = industrySelect.value;
-        
-        // Update budget text indicator
-        budgetValue.textContent = `$${budget.toLocaleString()}`;
-        
-        // 1. Calculations
-        let reachMin = 0, reachMax = 0;
-        let ctrMin = 0.02, ctrMax = 0.05;
-        let crMin = 0.015, crMax = 0.035;
-        let roiMultiplier = 3.5;
-        
-        // Channel factors
-        if (channel === 'digital-marketing') {
-            reachMin = budget * 85;
-            reachMax = budget * 220;
-            ctrMin = 0.03; ctrMax = 0.06;
-            roiMultiplier = 4.2;
-        } else if (channel === 'seo') {
-            reachMin = budget * 110;
-            reachMax = budget * 280;
-            ctrMin = 0.025; ctrMax = 0.055;
-            roiMultiplier = 4.8;
-        } else if (channel === 'web-design') {
-            reachMin = budget * 25;
-            reachMax = budget * 60;
-            ctrMin = 0.045; ctrMax = 0.085;
-            roiMultiplier = 3.8;
-        } else if (channel === 'brand-identity') {
-            reachMin = budget * 15;
-            reachMax = budget * 40;
-            ctrMin = 0.05; ctrMax = 0.10;
-            roiMultiplier = 3.2;
-        }
-        
-        // Industry conversion adjustments
-        if (industry === 'ecommerce') {
-            crMin = 0.018; crMax = 0.038;
-            roiMultiplier += 0.4;
-        } else if (industry === 'local-business') {
-            crMin = 0.04; crMax = 0.08;
-            roiMultiplier += 0.8; // High local conversion
-        } else if (industry === 'tech-startup') {
-            crMin = 0.012; crMax = 0.028;
-            roiMultiplier -= 0.3; // Longer conversion cycle
-        } else if (industry === 'professional-services') {
-            crMin = 0.025; crMax = 0.055;
-            roiMultiplier += 0.2;
-        }
-        
-        // Final numbers
-        const finalReachMin = Math.round(reachMin);
-        const finalReachMax = Math.round(reachMax);
-        
-        const finalTrafficMin = Math.round(finalReachMin * ctrMin);
-        const finalTrafficMax = Math.round(finalReachMax * ctrMax);
-        
-        const finalLeadsMin = Math.max(1, Math.round(finalTrafficMin * crMin));
-        const finalLeadsMax = Math.max(1, Math.round(finalTrafficMax * crMax));
-        
-        // Render Output numbers
-        resultReach.textContent = `${finalReachMin.toLocaleString()} - ${finalReachMax.toLocaleString()}`;
-        resultTraffic.textContent = `${finalTrafficMin.toLocaleString()} - ${finalTrafficMax.toLocaleString()}`;
-        resultLeads.textContent = `${finalLeadsMin.toLocaleString()} - ${finalLeadsMax.toLocaleString()}`;
-        resultRoi.textContent = `${roiMultiplier.toFixed(1)}x ROI`;
-        
-        // 2. Blueprint Roadmaps Generative Engine
-        let blueprintItems = [];
-        if (budget <= 500) {
-            blueprintItems = [
-                "Essential Platform Tracking Setup (Google Search Console / Pixel tracking)",
-                "4 Conversion-focused High-Quality Graphic Templates (designed in Photoshop)",
-                "2 Targeted SEO or Hook Content Templates tailored to your specific audience",
-                "Weekly analytics checkup & basic target updates by Maruf"
-            ];
-        } else if (budget > 500 && budget <= 2000) {
-            blueprintItems = [
-                "Full Competitor Analysis & Search Intent mapping for optimal targeting",
-                "8 Professional Graphic designs & Brand Guidelines (Logo revisions, color palette check)",
-                "6 custom SEO Copy writing posts or ad creatives optimized for conversion rate",
-                "Dedicated monthly reporting, pixel diagnostics, & A/B testing of hooks"
-            ];
-        } else {
-            blueprintItems = [
-                "Omnichannel Retargeting Funnel setup & full technical Schema configuration",
-                "15+ custom premium visuals, custom icons, & full brand styling templates",
-                "Conversion Rate Optimization (CRO) review of landing pages for maximal lead flow",
-                "Ongoing bi-weekly consultations & priority 24/7 campaign modifications"
-            ];
-        }
-        
-        blueprintList.innerHTML = blueprintItems.map(item => `<li>${item}</li>`).join('');
-    };
-    
-    // Bind listeners
-    budgetSlider.addEventListener('input', calculateProjections);
-    channelSelect.addEventListener('change', calculateProjections);
-    industrySelect.addEventListener('change', calculateProjections);
-    
-    // Run initial calculation
-    calculateProjections();
-    
-    // Bind CTA click to contact form pre-fill and smooth scroll
-    calcCta.addEventListener('click', () => {
-        const budget = budgetSlider.value;
-        const channel = channelSelect.options[channelSelect.selectedIndex].text;
-        const industry = industrySelect.options[industrySelect.selectedIndex].text;
-        const roiVal = resultRoi.textContent;
-        
-        // Fill Service field
-        const serviceSelect = document.getElementById('service');
-        if (serviceSelect) {
-            const channelVal = channelSelect.value;
-            // Map values
-            if (channelVal === 'brand-identity') serviceSelect.value = 'brand-identity';
-            else if (channelVal === 'web-design') serviceSelect.value = 'web-design';
-            else if (channelVal === 'seo') serviceSelect.value = 'web-design';
-            else serviceSelect.value = 'consultation';
-            
-            // Dispatch change event to remove red validation borders
-            serviceSelect.dispatchEvent(new Event('change'));
-            serviceSelect.style.borderColor = '';
-        }
-        
-        // Fill Message/Details field
-        const messageTextarea = document.getElementById('message');
-        if (messageTextarea) {
-            messageTextarea.value = `Hi Maruf,\n\nI just planned my project on your website calculator and would like to claim my custom campaign plan!\n\n- Monthly Budget: $${parseInt(budget).toLocaleString()}\n- Primary Channel: ${channel}\n- Industry: ${industry}\n- Projected ROAS: ${roiVal}\n\nPlease contact me to discuss how we can launch this campaign!`;
-            messageTextarea.style.borderColor = '';
-        }
-        
-        // Scroll to contact form
-        const contactSection = document.getElementById('contact');
-        if (contactSection) {
-            const offsetTop = contactSection.offsetTop - 90;
-            window.scrollTo({
-                top: offsetTop,
-                behavior: 'smooth'
-            });
-            
-            // Show successful pre-fill notification
-            if (typeof showNotification === 'function') {
-                showNotification('Your Campaign Plan details have been pre-filled in the Contact Form below!', 'success');
-            }
-        }
-    });
-};
-
-// --- PORTFOLIO CASE STUDY LIGHTBOX ---
-const initPortfolioLightbox = () => {
-    const lightbox = document.getElementById('portfolio-lightbox');
-    const overlay = document.getElementById('lightbox-overlay');
-    const closeBtn = document.getElementById('lightbox-close');
-    const body = document.getElementById('lightbox-body');
-    const items = document.querySelectorAll('.portfolio-item');
-    
-    if (!lightbox || !body || items.length === 0) return;
-    
-    // Detailed Case Studies Database — real Behance work
-    const caseStudies = {
-        "Bangladesh Premium Typography Poster": {
-            tags: ["Typography", "Poster Design", "Brand Identity"],
-            image: "https://mir-s3-cdn-cf.behance.net/projects/404/2d1f74251324249.Y3JvcCwxMzA5LDEwMjQsMTEzLDA.png",
-            challenge: "Create a premium Bengali + English typography poster that celebrates Bangladeshi identity without looking cliché — usable for branding, apparel, and social campaigns.",
-            solution: "Built custom 'বাংলাদেশ' lettering in Illustrator with flat vector style. Wove in Martyrs Memorial, Padma Bridge, Bengal Tiger and Alpana motifs in red-green palette. Delivered fully scalable SVG-ready files, screen-print compatible.",
-            resultsVal: "Pride Of Bangladesh",
-            resultsLabel: "আমার অহংকার, আমার বাংলাদেশ",
-            metrics: [
-                "100% vector, scalable from social post to billboard",
-                "Bilingual lockup: Bengali display + English support text",
-                "Live on Behance: <a href='https://www.behance.net/gallery/251324249/Bangladesh-Premium-Typography-Poster-Design' target='_blank' rel='noopener'>View case study ↗</a>",
-                "Licensable versions on <a href='https://stock.adobe.com/contributor/213399341/maruf' target='_blank' rel='noopener'>Adobe Stock ↗</a>"
-            ],
-            tools: ["Adobe Illustrator", "Typography Grids", "Vector Art"]
-        },
-        "Squid Cove Pottery Logo Design": {
-            tags: ["Logo Design", "Brand Identity", "Illustrator"],
-            image: "https://mir-s3-cdn-cf.behance.net/projects/404/a0f36c249038509.Y3JvcCwyMDQ4LDE2MDEsMCwyMjM.png",
-            challenge: "A pottery brand needed a hand-crafted yet clean logomark that works on clay stamps, packaging, and website — memorable at 16px favicon and at shop signage.",
-            solution: "Designed custom logomark with organic curves + strong geometry. Tested light/dark versions, built mini brand sheet with clearspace and color usage.",
-            resultsVal: "100% Vector",
-            resultsLabel: "AI / EPS / SVG Delivered",
-            metrics: [
-                "Custom mark drawn from scratch — no template",
-                "Legibility tested from favicon to signage",
-                "Live on Behance: <a href='https://www.behance.net/gallery/249038509/LOGO-Design-Squid-Cove-Pottery' target='_blank' rel='noopener'>View case study ↗</a>"
-            ],
-            tools: ["Adobe Illustrator", "Grid Geometry", "Brand Sheet"]
-        },
-        "Custom T-Shirt Design": {
-            tags: ["Apparel", "Print Design", "Mockup"],
-            image: "https://mir-s3-cdn-cf.behance.net/projects/404/ad7143249038405.Y3JvcCwxMDI0LDgwMCwwLDExMQ.png",
-            challenge: "Create a screen-print ready T-shirt graphic with mockup presentation that a client can approve instantly and send to print.",
-            solution: "Built vector artwork with limited print-friendly palette, presented on apparel mockups plus flat poster view for detail approval.",
-            resultsVal: "Print-Ready",
-            resultsLabel: "Screen-Print Compatible",
-            metrics: [
-                "Vector source, print-compatible colors",
-                "Mockup + flat views for fast client approval",
-                "Live on Behance: <a href='https://www.behance.net/gallery/249038405/T-Shirt-Design' target='_blank' rel='noopener'>View case study ↗</a>"
-            ],
-            tools: ["Adobe Illustrator", "Photoshop Mockup", "Print Prep"]
-        }
-    };
-    
-    const openLightbox = (title) => {
-        const data = caseStudies[title];
-        if (!data) return;
-        
-        // Render dynamic HTML structure inside modal
-        body.innerHTML = `
-            <div class="lightbox-hero">
-                <h2>${title}</h2>
-                <div class="lightbox-tags">
-                    ${data.tags.map(tag => `<span>${tag}</span>`).join('')}
-                </div>
-            </div>
-            
-            <div class="lightbox-grid">
-                <div class="lightbox-main-details">
-                    <h3><i class="fas fa-exclamation-circle" style="color:var(--primary-color);"></i> The Challenge</h3>
-                    <p>${data.challenge}</p>
-                    
-                    <h3><i class="fas fa-check-circle" style="color:var(--accent-color);"></i> The Creative Solution</h3>
-                    <p>${data.solution}</p>
-                    
-                    <h3><i class="fas fa-star" style="color:var(--secondary-color);"></i> Direct Performance Metrics</h3>
-                    <ul class="blueprint-list">
-                        ${data.metrics.map(metric => `<li>${metric}</li>`).join('')}
-                    </ul>
-                </div>
-                
-                <div class="lightbox-sidebar">
-                    <div class="lightbox-metric-card">
-                        <div class="lightbox-metric-icon"><i class="fas fa-chart-line"></i></div>
-                        <div class="lightbox-metric-info">
-                            <span class="lightbox-metric-label">${data.resultsLabel}</span>
-                            <span class="lightbox-metric-val">${data.resultsVal}</span>
-                        </div>
-                    </div>
-                    
-                    <h3><i class="fas fa-tools"></i> Production Tools</h3>
-                    <ul class="lightbox-tools-list">
-                        ${data.tools.map(tool => `<li><i class="fas fa-check"></i> ${tool}</li>`).join('')}
-                    </ul>
-                    
-                    <button type="button" class="btn btn-primary" id="lightbox-inquire-btn" style="width:100%;margin-top:1.5rem;justify-content:center;">
-                        <i class="fas fa-paper-plane"></i>
-                        Inquire About a Similar Plan
-                    </button>
-                </div>
-            </div>
-        `;
-        
-        // Show modal
-        lightbox.classList.add('active');
-        lightbox.setAttribute('aria-hidden', 'false');
-        document.body.style.overflow = 'hidden';
-        
-        // Focus first close button for keyboard accessibility
-        closeBtn.focus();
-        
-        // Add listener to lightbox Inquiry CTA button
-        const inquireBtn = document.getElementById('lightbox-inquire-btn');
-        if (inquireBtn) {
-            inquireBtn.addEventListener('click', () => {
-                closeLightbox();
-                
-                // Pre-fill service form
-                const serviceSelect = document.getElementById('service');
-                const messageTextarea = document.getElementById('message');
-                
-                if (serviceSelect) {
-                    // Smart match
-                    if (title.includes('Social') || title.includes('Email')) serviceSelect.value = 'consultation';
-                    else if (title.includes('Logo') || title.includes('Brand')) serviceSelect.value = 'brand-identity';
-                    else if (title.includes('Website') || title.includes('E-commerce')) serviceSelect.value = 'web-design';
-                    else serviceSelect.value = 'print-design';
-                    
-                    serviceSelect.dispatchEvent(new Event('change'));
-                }
-                
-                if (messageTextarea) {
-                    messageTextarea.value = `Hi Maruf,\n\nI just reviewed your case study for "${title}" inside your portfolio, and I am extremely interested in launching a similar project with you!\n\nPlease let me know your availability for a brief strategic consultation.`;
-                }
-                
-                // Scroll to contact form
-                const contactSection = document.getElementById('contact');
-                if (contactSection) {
-                    const offsetTop = contactSection.offsetTop - 90;
-                    window.scrollTo({
-                        top: offsetTop,
-                        behavior: 'smooth'
-                    });
-                    
-                    if (typeof showNotification === 'function') {
-                        showNotification(`Inquiry details for "${title}" have been pre-filled below!`, 'success');
-                    }
-                }
-            });
-        }
-    };
-    
-    const closeLightbox = () => {
-        lightbox.classList.remove('active');
-        lightbox.setAttribute('aria-hidden', 'true');
-        document.body.style.overflow = '';
-        
-        // Empty body content after closing transitions are complete
-        setTimeout(() => {
-            if (!lightbox.classList.contains('active')) {
-                body.innerHTML = '';
-            }
-        }, 400);
-    };
-    
-    // Bind click events on portfolio cards
-    items.forEach(item => {
-        const imageWrapper = item.querySelector('.portfolio-image');
-        const titleText = item.querySelector('h3')?.textContent;
-        
-        if (imageWrapper && titleText) {
-            // Make image pointer events cursor:pointer
-            imageWrapper.style.cursor = 'pointer';
-            
-            imageWrapper.addEventListener('click', (e) => {
-                e.preventDefault();
-                openLightbox(titleText.trim());
-            });
-        }
-    });
-    
-    // Close triggers
-    closeBtn.addEventListener('click', closeLightbox);
-    overlay.addEventListener('click', closeLightbox);
-    
-    // Keyboard Escape Key close support
-    window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && lightbox.classList.contains('active')) {
-            closeLightbox();
-        }
-    });
-};
-

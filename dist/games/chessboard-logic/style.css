@@ -1,0 +1,3 @@
+@import "../shared-game.css";
+
+.board{display:grid;grid-template-columns:repeat(8,52px)}.sq{width:52px;height:52px;display:grid;place-items:center;font-size:1.6rem;cursor:pointer}.l{background:#cbd5e1}.d{background:#64748b}.hi{outline:3px solid #22c55e}

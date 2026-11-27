@@ -1,42 +1,77 @@
-<header class="site-header" role="banner">
+<header role="banner">
   <nav class="navbar" id="navbar" role="navigation" aria-label="Primary navigation">
-    <div class="nav-container">
+    <div class="navbar-inner">
       <a href="{{ROOT}}/index.html#home" class="nav-logo" aria-label="Md Maruf Hossen - Home">
         <span class="logo-text-wrap">
           <span class="logo-text">Maruf</span>
           <span class="logo-dot">.</span>
         </span>
-        <span class="logo-subtitle">Digital Marketer</span>
+        <span class="nav-logo-subtitle">Graphic Designer</span>
       </a>
-      <div class="nav-menu" id="nav-menu" role="dialog" aria-modal="true" aria-label="Mobile navigation menu">
-        <ul class="nav-list">
-          <li><a href="{{ROOT}}/index.html#home" class="nav-link">Home</a></li>
-          <li><a href="{{ROOT}}/index.html#about" class="nav-link">About</a></li>
-          <li><a href="{{ROOT}}/index.html#services" class="nav-link">Services</a></li>
-          <li><a href="{{ROOT}}/index.html#portfolio" class="nav-link">Portfolio</a></li>
-          <li><a href="{{ROOT}}/index.html#experience" class="nav-link">Experience</a></li>
-          <li><a href="{{ROOT}}/index.html#contact" class="nav-link">Contact</a></li>
-          <li><a href="{{ROOT}}/blog/" class="nav-link" data-tg-link="blog">Blog</a></li>
-          <li class="nav-dropdown">
-            <button type="button" class="nav-link nav-dropdown-toggle" aria-expanded="false">Explore <i class="fas fa-chevron-down" aria-hidden="true"></i></button>
-            <ul class="nav-dropdown-menu">
-              <li><a href="{{ROOT}}/tools/" class="nav-link" data-tg-link="tools">Tools</a></li>
-              <li><a href="{{ROOT}}/games/" class="nav-link" data-tg-link="games">Games</a></li>
-            </ul>
-          </li>
-        </ul>
+      
+      <div class="nav-menu" id="nav-menu" role="navigation" aria-label="Main navigation">
+        <a href="{{ROOT}}/index.html#home" class="nav-link">Home</a>
+        <a href="{{ROOT}}/index.html#about" class="nav-link">About</a>
+        <a href="{{ROOT}}/index.html#services" class="nav-link">Services</a>
+        <a href="{{ROOT}}/index.html#portfolio" class="nav-link">Portfolio</a>
+        <a href="{{ROOT}}/index.html#skills" class="nav-link">Skills</a>
+        <a href="{{ROOT}}/index.html#experience" class="nav-link">Experience</a>
+        <a href="{{ROOT}}/index.html#contact" class="nav-link">Contact</a>
+        <a href="{{ROOT}}/blog/" class="nav-link" data-tg-link="blog">Blog</a>
+        
+        <div class="nav-dropdown">
+          <button type="button" class="nav-dropdown-toggle" aria-expanded="false" aria-haspopup="true">
+            Explore
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="nav-dropdown-menu" role="menu">
+            <a href="{{ROOT}}/tools/" class="nav-dropdown-item" role="menuitem" data-tg-link="tools">Tools</a>
+            <a href="{{ROOT}}/games/" class="nav-dropdown-item" role="menuitem" data-tg-link="games">Games</a>
+          </div>
+        </div>
       </div>
+      
       <div class="nav-actions">
-        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle light or dark theme" title="Toggle Light/Dark Theme">
-          <i class="fas fa-sun sun-icon"></i>
-          <i class="fas fa-moon moon-icon"></i>
+        <button type="button" class="nav-btn" id="lang-toggle" aria-label="বাংলায় দেখো" title="বাংলা / English">বাং</button>
+        <button type="button" class="nav-btn" id="theme-toggle" aria-label="Toggle light or dark theme" title="Toggle Light/Dark Theme">
+          <svg class="sun-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg class="moon-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         </button>
-        <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-menu">
-          <span class="bar"></span>
-          <span class="bar"></span>
-          <span class="bar"></span>
+        <button type="button" class="nav-mobile-toggle" id="nav-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-menu">
+          <span></span>
         </button>
       </div>
     </div>
+    
+    <div class="nav-progress" aria-hidden="true"><span></span></div>
   </nav>
+  
+  <div class="nav-drawer-overlay" id="nav-drawer-overlay" aria-hidden="true"></div>
+  <div class="nav-drawer" id="nav-drawer" role="navigation" aria-label="Mobile navigation">
+    <div class="nav-drawer-header">
+      <a href="{{ROOT}}/index.html#home" class="nav-logo" aria-label="Md Maruf Hossen - Home">
+        <span class="logo-text-wrap">
+          <span class="logo-text">Maruf</span>
+          <span class="logo-dot">.</span>
+        </span>
+        <span class="nav-logo-subtitle">Graphic Designer</span>
+      </a>
+      <button type="button" class="nav-btn" id="nav-drawer-close" aria-label="Close menu">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="nav-drawer-links">
+      <a href="{{ROOT}}/index.html#home" class="nav-drawer-link">Home</a>
+      <a href="{{ROOT}}/index.html#about" class="nav-drawer-link">About</a>
+      <a href="{{ROOT}}/index.html#services" class="nav-drawer-link">Services</a>
+      <a href="{{ROOT}}/index.html#portfolio" class="nav-drawer-link">Portfolio</a>
+      <a href="{{ROOT}}/index.html#skills" class="nav-drawer-link">Skills</a>
+      <a href="{{ROOT}}/index.html#experience" class="nav-drawer-link">Experience</a>
+      <a href="{{ROOT}}/index.html#contact" class="nav-drawer-link">Contact</a>
+      <a href="{{ROOT}}/blog/" class="nav-drawer-link" data-tg-link="blog">Blog</a>
+      <hr style="margin: var(--space-4) 0; border-color: var(--color-border);">
+      <a href="{{ROOT}}/tools/" class="nav-drawer-link" data-tg-link="tools">Tools</a>
+      <a href="{{ROOT}}/games/" class="nav-drawer-link" data-tg-link="games">Games</a>
+    </div>
+  </div>
 </header>
